@@ -1,0 +1,445 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Soustraction avec cassage — hors ligne</title>
+  <style>
+    :root{
+      --bg:#f1f5f9; --card:#ffffff; --text:#0f172a; --muted:#64748b; --line:#cbd5e1;
+      --header1:#0284c7; --header2:#4f46e5;
+    }
+    *{box-sizing:border-box}
+    body{margin:0;font-family:Arial,Helvetica,sans-serif;background:var(--bg);color:var(--text)}
+    .page{max-width:1460px;margin:0 auto;padding:10px}
+    .stack{display:flex;flex-direction:column;gap:10px}
+    .hero{background:linear-gradient(90deg,var(--header1),var(--header2));color:#fff;border-radius:20px;padding:12px 14px;box-shadow:0 8px 18px rgba(15,23,42,.15)}
+    .hero h1{margin:0;font-size:28px}
+    .toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}
+    .btn{border:none;border-radius:16px;padding:8px 12px;font-size:14px;font-weight:700;cursor:pointer;box-shadow:0 2px 6px rgba(15,23,42,.08)}
+    .btn.primary{background:#fff;color:#0369a1}
+    .btn.ghost{background:rgba(2,132,199,.35);color:#fff;border:1px solid rgba(255,255,255,.35)}
+    .btn.sky{background:#0284c7;color:#fff}
+    .btn.dark{background:#1f2937;color:#fff}
+    .btn.violet{background:#7c3aed;color:#fff}
+    .btn.amber{background:#f59e0b;color:#fff}
+    .btn.small{border-radius:10px;padding:8px 12px;font-size:14px;background:#f8fafc;color:#334155;border:1px solid #cbd5e1;box-shadow:none}
+    .btn.compact{padding:7px 10px;font-size:12px;border-radius:14px;white-space:nowrap}
+    .op-title-row{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:8px}
+    .op-toolbar{display:flex;align-items:center;gap:6px;flex-wrap:nowrap;overflow-x:auto;padding-bottom:2px;scrollbar-width:thin}
+    .op-toolbar::-webkit-scrollbar{height:6px}
+
+    .btn:disabled{background:#cbd5e1!important;color:#fff!important;border:none!important;cursor:not-allowed;box-shadow:none}
+    .icon-btn{
+      width:40px;height:40px;border-radius:999px;border:1px solid #cbd5e1;
+      display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:700;
+      background:#f1f5f9;color:#334155;cursor:pointer
+    }
+    .icon-btn:disabled{color:#94a3b8;cursor:not-allowed}
+    .card{background:var(--card);border-radius:20px;padding:10px 12px;box-shadow:0 4px 12px rgba(15,23,42,.08)}
+    .grid-main{display:grid;grid-template-columns:minmax(720px,1.2fr) minmax(420px,.8fr);gap:10px;align-items:start}
+    .col{display:flex;flex-direction:column;gap:10px;min-width:0}
+    .title-row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px}
+    .title-row h2,.card h2{margin:0;font-size:22px}
+    .field-row{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end;margin-top:8px}
+    label{display:block;font-size:14px;font-weight:700;color:#334155;margin-bottom:6px}
+    input[type=text]{
+      border:2px solid var(--line);border-radius:12px;padding:8px 10px;font-size:20px;
+      width:96px;outline:none;background:#fff
+    }
+    .op-wrap{display:flex;justify-content:center}
+    .op-grid{display:grid;align-items:center;gap:8px}
+    .digit-cell{
+      position:relative;width:50px;height:50px;border:2px solid #cbd5e1;border-radius:12px;background:#fff;
+      display:flex;align-items:center;justify-content:center;font-size:27px;font-weight:700;box-shadow:0 1px 3px rgba(15,23,42,.06)
+    }
+    .digit-original{color:#64748b}
+    .digit-cross{position:absolute;width:36px;height:2px;background:#ef4444;transform:rotate(-25deg)}
+    .digit-new{position:absolute;left:4px;top:-3px;font-size:18px;font-weight:700;color:#0369a1}
+    .minus,.ghost-minus{height:50px;display:flex;align-items:center;justify-content:center;font-size:34px;color:#64748b;font-weight:700}
+    .ghost-minus{opacity:0}
+    .result-cell{
+      width:50px;height:50px;min-width:50px;max-width:50px;border-radius:12px;border:2px solid #6ee7b7;
+      text-align:center;font-size:27px;font-weight:700;outline:none;padding:0;margin:0;box-sizing:border-box;display:block;background:#fff
+    }
+    .result-cell.error{border-color:#f87171;background:#fef2f2;color:#b91c1c}
+    .result-cell.correct{border-color:#10b981;background:#ecfdf5;color:#065f46}
+    .line{height:4px;background:#cbd5e1;border-radius:999px;margin:8px 0 8px 56px;}
+    .action-help{margin-top:12px;border:1px solid #cbd5e1;background:#f8fafc;border-radius:18px;padding:12px;font-size:15px;color:#334155}
+    .material-title{margin:0;font-size:23px}
+    .section-label{font-size:13px;font-weight:700;color:#475569;margin-bottom:4px}
+    .board-area{background:#f8fafc;border-radius:12px;padding:6px}
+    .flex-wrap{display:flex;flex-wrap:wrap;gap:4px}
+    .hundred{
+      width:48px;height:48px;border-radius:8px;border:2px solid #c4b5fd;background:#f5f3ff;
+      display:flex;align-items:center;justify-content:center;overflow:hidden;box-shadow:0 1px 3px rgba(15,23,42,.06);position:relative
+    }
+    .hundred-grid{
+      width:42px;height:42px;display:grid;grid-template-columns:repeat(10,1fr);grid-template-rows:repeat(10,1fr);
+      place-items:center;gap:1px;flex:none
+    }
+    .hundred.draggable{cursor:grab}
+    .hundred:active{cursor:grabbing}
+    .hundred-dot{width:3.2px;height:3.2px;border-radius:999px;background:#8b5cf6}
+    .rod{
+      width:15px;height:44px;border-radius:8px;border:2px solid #fcd34d;background:#fffbeb;
+      display:flex;flex-direction:column;justify-content:space-around;align-items:center;padding:4px 0;
+      box-shadow:0 1px 3px rgba(15,23,42,.06);position:relative
+    }
+    .rod.highlight{border-color:#f59e0b;background:#fef3c7}
+    .rod.draggable{cursor:grab}
+    .rod:active{cursor:grabbing}
+    .rod-dot{width:2px;height:2px;border-radius:999px;background:#a16207}
+    .cube{
+      width:24px;height:24px;border-radius:7px;border:2px solid #bae6fd;background:#f0f9ff;
+      display:flex;align-items:center;justify-content:center;box-shadow:0 1px 3px rgba(15,23,42,.06);position:relative
+    }
+    .cube-dot{width:6px;height:6px;border-radius:999px;background:#0369a1}
+    .groups-col{display:flex;flex-direction:column;gap:6px;width:max-content}
+    .groups-grid{display:grid;grid-template-columns:repeat(2,max-content);gap:6px;width:max-content}
+    .group-box{border-radius:12px;padding:4px;background:#fff;box-shadow:0 1px 3px rgba(15,23,42,.06)}
+    .hidden{display:none}.muted-empty{color:#94a3b8}
+    @keyframes breakTen{
+      0%{transform:translateY(-18px) scale(.7);opacity:0}
+      50%{transform:translateY(-6px) scale(1.05);opacity:1}
+      100%{transform:translateY(0) scale(1);opacity:1}
+    }
+    @keyframes breakHundred{
+      0%{transform:translateY(-18px) scale(.8);opacity:0}
+      50%{transform:translateY(-6px) scale(1.03);opacity:1}
+      100%{transform:translateY(0) scale(1);opacity:1}
+    }
+    .cube.new{animation:breakTen .6s ease-out}
+    .rod.new{animation:breakHundred .6s ease-out}
+    @media (max-width:1400px){.grid-main{grid-template-columns:minmax(660px,1.15fr) minmax(380px,.85fr)}}
+    @media (max-width:1180px){.grid-main{grid-template-columns:1fr}}
+    @media (max-width:980px){
+      .hero h1{font-size:24px}.btn{font-size:13px;padding:8px 10px}
+      .digit-cell,.result-cell{width:46px;height:46px;font-size:24px}.minus,.ghost-minus{height:46px;font-size:30px}
+    }
+  </style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+const App = {
+  history: [], showActions: true, showManualInput: true, digits: 2, complexMode: false, dragType: null, state: null,
+  decompose(n){ return { hundreds: Math.floor(n/100), tens: Math.floor((n%100)/10), ones: n%10 }; },
+  randInt(min,max){ return Math.floor(Math.random()*(max-min+1))+min; },
+  makeProblem(digits=2){ const min=digits===2?10:100, max=digits===2?99:999; let a=this.randInt(min,max), b=this.randInt(min,max); if(b>a)[a,b]=[b,a]; return {a,b}; },
+  makeComplexProblem(){
+    const mode=Math.random()<.5?"zero-tens-and-ones":"zero-tens-only";
+    for(let i=0;i<5000;i++){
+      let a=0;
+      if(mode==="zero-tens-and-ones") a=this.randInt(2,9)*100; else a=this.randInt(2,9)*100+this.randInt(1,9);
+      const b=this.randInt(100,a-1), ad=this.decompose(a), bd=this.decompose(b);
+      if(ad.ones<bd.ones && ad.tens===0 && ad.hundreds>0) return {a,b};
+    }
+    return mode==="zero-tens-and-ones"?{a:600,b:151}:{a:605,b:414};
+  },
+  makeExchangeMarks(){ return { crossedHundred:false, crossedTen:false, previousHundreds:null, previousTens:null, newTensCount:0, newOnesCount:0, animateNewTens:false, animateNewOnes:false }; },
+  makeRemovalMarks(){ return { hundreds:0, tens:0, ones:0 }; },
+  createState(a,b){ return { a,b,digits:a>=100||b>=100?3:2, top:this.decompose(a), bottom:this.decompose(b), result:{hundreds:"",tens:"",ones:""}, exchangeMarks:this.makeExchangeMarks(), removalMarks:this.makeRemovalMarks(), manual:{a:String(a),b:String(b)}, message:"Observe les unités puis les dizaines pour décider de l'action à faire." }; },
+  clone(obj){ return JSON.parse(JSON.stringify(obj)); },
+  groupByFive(count){ const groups=[]; let r=count; while(r>=5){groups.push(5);r-=5} if(r>0) groups.push(r); return groups; },
+  init(){ const p=this.makeProblem(2); this.state=this.createState(p.a,p.b); this.render(); },
+  pushHistory(){ this.history.push(this.clone(this.state)); },
+  undo(){ if(!this.history.length) return; this.state=this.history.pop(); this.render(); },
+  clearAnimations(s){ return { ...s, exchangeMarks:{...s.exchangeMarks,animateNewOnes:false,animateNewTens:false} }; },
+  resetProblem(d=this.digits){ this.complexMode=false; const p=this.makeProblem(d); this.digits=d; this.history=[]; this.state=this.createState(p.a,p.b); this.render(); },
+  loadComplexCase(){ this.complexMode=true; const p=this.makeComplexProblem(); this.digits=3; this.history=[]; this.state=this.createState(p.a,p.b); this.render(); },
+  updateManualField(field,value){ this.state.manual[field]=value.replace(/[^0-9]/g,"").slice(0,3); },
+  applyManualProblem(){
+    const a=Number(this.state.manual.a), b=Number(this.state.manual.b);
+    if(!Number.isInteger(a)||!Number.isInteger(b)||this.state.manual.a===""||this.state.manual.b===""){ this.state.message="Saisis deux nombres entiers positifs."; this.render(); return; }
+    if(b>a){ this.state.message="Le deuxième nombre doit être inférieur ou égal au premier."; this.render(); return; }
+    this.digits=a>=100||b>=100?3:2; this.history=[]; this.complexMode=false; this.state=this.createState(a,b); this.render();
+  },
+  updateResultCell(column,value){
+    const cleaned=value.replace(/[^0-9]/g,"").slice(0,1);
+    const s=this.state;
+
+    let expectedValue=null;
+    if(column==="ones") expectedValue=s.top.ones-s.bottom.ones;
+    if(column==="tens") expectedValue=s.top.tens-s.bottom.tens;
+    if(column==="hundreds") expectedValue=s.top.hundreds-s.bottom.hundreds;
+
+    if(cleaned!=="" && Number(cleaned)!==expectedValue){
+      this.state={
+        ...this.state,
+        message:"Résultat incorrect. Vérifie avec le matériel.",
+        result:{...this.state.result,[column]:""}
+      };
+      this.render();
+      return;
+    }
+
+    this.pushHistory();
+
+    const nextResult={...s.result,[column]:cleaned};
+    const nextRemoval={...s.removalMarks};
+
+    if(cleaned!==""){
+      if(column==="ones") nextRemoval.ones=s.bottom.ones;
+      if(column==="tens") nextRemoval.tens=s.bottom.tens;
+      if(column==="hundreds") nextRemoval.hundreds=s.bottom.hundreds;
+    }
+
+    this.state={
+      ...this.clearAnimations(this.state),
+      message:"Observe les unités puis les dizaines pour décider de l'action à faire.",
+      result:nextResult,
+      removalMarks:nextRemoval
+    };
+    this.render();
+  },
+  getExpected(){ return this.state.a-this.state.b; },
+  getBuiltAnswer(){ const h=Number(this.state.result.hundreds||0), t=Number(this.state.result.tens||0), o=Number(this.state.result.ones||0); return h*100+t*10+o; },
+  getAllFilled(){ return this.digits===2 ? (this.state.result.tens!==""&&this.state.result.ones!=="") : (this.state.result.hundreds!==""&&this.state.result.tens!==""&&this.state.result.ones!==""); },
+  getResultStatus(){ if(!this.getAllFilled()) return "neutral"; return this.getBuiltAnswer()===this.getExpected()?"correct":"error"; },
+  getFlags(){
+    const s=this.state;
+    const canComputeOnes=s.top.ones>=s.bottom.ones;
+    const canComputeTens=s.result.ones!==""&&s.top.tens>=s.bottom.tens;
+    const canComputeHundreds=this.digits===3&&s.result.ones!==""&&s.result.tens!==""&&s.top.hundreds>=s.bottom.hundreds;
+    const canExchangeTen=s.result.ones===""&&s.top.ones<s.bottom.ones&&s.top.tens>0;
+    const canExchangeHundred=this.digits===3&&((s.result.ones===""&&s.top.ones<s.bottom.ones&&s.top.tens===0&&s.top.hundreds>0)||(s.result.ones!==""&&s.result.tens===""&&s.top.tens<s.bottom.tens&&s.top.hundreds>0));
+    return {canComputeOnes,canComputeTens,canComputeHundreds,canExchangeTen,canExchangeHundred};
+  },
+  exchangeHundredToTens(){
+    this.pushHistory();
+    const s=this.state;
+    const needForOnes=s.result.ones===""&&s.top.ones<s.bottom.ones&&s.top.tens===0&&s.top.hundreds>0;
+    const needForTens=s.result.ones!==""&&s.result.tens===""&&s.top.tens<s.bottom.tens&&s.top.hundreds>0;
+    if(!(this.digits===3&&(needForOnes||needForTens))){ this.state.message="Le cassage d'une centaine n'est pas nécessaire pour l'instant."; this.render(); return; }
+    const previousHundreds=s.top.hundreds, nextTens=s.top.tens+10;
+    this.state={...s, top:{...s.top,hundreds:previousHundreds-1,tens:nextTens}, exchangeMarks:{...s.exchangeMarks,crossedHundred:true,previousHundreds,newTensCount:10,previousTens:s.exchangeMarks.crossedTen?s.exchangeMarks.previousTens:s.top.tens,newOnesCount:0,animateNewTens:true,animateNewOnes:false}, message:"On casse une centaine : on obtient 10 dizaines. Tu peux ensuite casser une dizaine si nécessaire."};
+    this.render();
+  },
+  exchangeTenToOnes(){
+    this.pushHistory();
+    const s=this.state;
+    if(!(s.result.ones===""&&s.top.ones<s.bottom.ones&&s.top.tens>0)){ this.state.message="Le cassage d'une dizaine n'est pas nécessaire pour l'instant."; this.render(); return; }
+    const previousTens=s.top.tens;
+    this.state={...s, top:{...s.top,tens:previousTens-1,ones:s.top.ones+10}, exchangeMarks:{...s.exchangeMarks,crossedTen:true,previousTens,newOnesCount:10,newTensCount:Math.max(0,s.exchangeMarks.newTensCount-1),animateNewOnes:true,animateNewTens:false}, message:"On casse une dizaine : je barre le chiffre, puis j'écris au-dessus le nombre de dizaines restantes."};
+    this.render();
+  },
+  computeColumn(column){
+    this.pushHistory();
+    const s=this.state;
+    let next={...this.clearAnimations(s), result:{...s.result}};
+    if(column==="ones"){
+      if(s.top.ones<s.bottom.ones){ next.message="Il faut d'abord casser une dizaine avant de calculer les unités."; this.state=next; this.render(); return; }
+      next.result.ones=String(s.top.ones-s.bottom.ones);
+      next.removalMarks={...s.removalMarks,ones:s.bottom.ones};
+      next.message=`Unités : ${s.top.ones} − ${s.bottom.ones} .`;
+      this.state=next; this.render(); return;
+    }
+    if(column==="tens"){
+      if(s.result.ones===""){ next.message="Il faut d'abord calculer les unités."; this.state=next; this.render(); return; }
+      if(s.top.tens<s.bottom.tens){ next.message=this.digits===3?"Il faut casser une centaine.":"Il faut casser une dizaine avant."; this.state=next; this.render(); return; }
+      next.result.tens=String(s.top.tens-s.bottom.tens);
+      next.removalMarks={...s.removalMarks,tens:s.bottom.tens};
+      next.message=`Dizaines : ${s.top.tens} − ${s.bottom.tens} .`;
+      this.state=next; this.render(); return;
+    }
+    if(s.result.ones===""||s.result.tens===""){ next.message="Il faut d'abord calculer les unités puis les dizaines."; this.state=next; this.render(); return; }
+    if(s.top.hundreds<s.bottom.hundreds){ next.message="Vérifie les échanges avant de calculer les centaines."; this.state=next; this.render(); return; }
+    next.result.hundreds=String(s.top.hundreds-s.bottom.hundreds);
+    next.removalMarks={...s.removalMarks,hundreds:s.bottom.hundreds};
+    next.message=`Centaines : ${s.top.hundreds} − ${s.bottom.hundreds} .`;
+    this.state=next; this.render();
+  },
+  markRemoval(column){
+    this.pushHistory();
+    const s=this.state;
+    const limits={ones:s.bottom.ones,tens:s.bottom.tens,hundreds:s.bottom.hundreds};
+    const nextValue=Math.min(limits[column], s.removalMarks[column]+1);
+    this.state={...this.clearAnimations(s), removalMarks:{...s.removalMarks,[column]:nextValue}};
+    this.render();
+  },
+  isSolved(){ const expected=this.getExpected(), built=this.getBuiltAnswer(); if(this.digits===2) return this.state.result.tens!==""&&this.state.result.ones!==""&&built===expected; return this.state.result.hundreds!==""&&this.state.result.tens!==""&&this.state.result.ones!==""&&built===expected; },
+  getRemovalData(){ return { removedOnes:Math.min(this.state.removalMarks.ones,this.state.bottom.ones), removedTens:Math.min(this.state.removalMarks.tens,this.state.bottom.tens), removedHundreds:Math.min(this.state.removalMarks.hundreds,this.state.bottom.hundreds) }; },
+  getStepLabel(){
+    const s=this.state;
+    if(s.result.ones==="") return "Étape : unités";
+    if(s.result.tens==="") return "Étape : dizaines";
+    if(this.digits===3 && s.result.hundreds==="") return "Étape : centaines";
+    return "Opération terminée";
+  },
+  getContextualHelp(){
+    const s=this.state, f=this.getFlags();
+
+    if(s.message && s.message.startsWith("Résultat incorrect")) return s.message;
+
+    if(this.isSolved()) return "La soustraction est terminée.";
+
+    if(s.result.ones===""){
+      if(f.canComputeOnes){
+        if(s.bottom.ones===0) return `Comme il y a 0 unité à retirer, je peux calculer ${s.top.ones} − ${s.bottom.ones}.`;
+        if(s.removalMarks.ones < s.bottom.ones) return `Comme il y a assez d’unités, je peux retirer les unités une par une avec le bouton « Retirer une unité », ou calculer ${s.top.ones} − ${s.bottom.ones}.`;
+        return `Je peux maintenant calculer la différence des unités : ${s.top.ones} − ${s.bottom.ones}.`;
+      }
+      if(f.canExchangeTen) return "Je ne peux pas soustraire les unités isolées. J’échange une dizaine contre 10 unités.";
+      if(this.digits===3 && s.top.tens===0 && s.top.hundreds>0) return "Je ne peux pas soustraire les unités isolées. Je dois d’abord échanger une centaine contre 10 dizaines, puis échanger une dizaine contre 10 unités.";
+    }
+
+    if(s.result.ones!=="" && s.result.tens===""){
+      if(f.canComputeTens){
+        if(s.bottom.tens===0) return `Comme il y a 0 dizaine à retirer, je peux calculer ${s.top.tens} − ${s.bottom.tens}.`;
+        if(s.removalMarks.tens < s.bottom.tens) return `Comme il y a assez de dizaines, je peux retirer les dizaines une par une avec le bouton « Retirer une dizaine », ou calculer ${s.top.tens} − ${s.bottom.tens}.`;
+        return `Je peux maintenant calculer la différence des dizaines : ${s.top.tens} − ${s.bottom.tens}.`;
+      }
+      if(f.canExchangeHundred) return "Je ne peux pas soustraire les dizaines. J’échange une centaine contre 10 dizaines.";
+    }
+
+    if(this.digits===3 && s.result.ones!=="" && s.result.tens!=="" && s.result.hundreds===""){
+      if(f.canComputeHundreds){
+        if(s.bottom.hundreds===0) return `Comme il y a 0 centaine à retirer, je peux calculer ${s.top.hundreds} − ${s.bottom.hundreds}.`;
+        if(s.removalMarks.hundreds < s.bottom.hundreds) return `Comme il y a assez de centaines, je peux retirer les centaines une par une avec le bouton « Retirer une centaine », ou calculer ${s.top.hundreds} − ${s.bottom.hundreds}.`;
+        return `Je peux maintenant calculer la différence des centaines : ${s.top.hundreds} − ${s.bottom.hundreds}.`;
+      }
+    }
+
+    return "Observe les unités puis les dizaines pour décider de l'action à faire.";
+  },
+  startDrag(type){ this.dragType=type; },
+  renderDigitCell(current,original=null,crossed=false){
+    if(crossed&&original!==null) return `<div class="digit-cell"><span class="digit-original">${original}</span><div class="digit-cross"></div><span class="digit-new">${current}</span></div>`;
+    return `<div class="digit-cell"><span>${current}</span></div>`;
+  },
+  renderResultCell(value,column){
+    const status=this.getResultStatus();
+    const cls=status==="error"?"result-cell error":status==="correct"?"result-cell correct":"result-cell";
+    return `<input class="${cls}" type="text" inputmode="numeric" maxlength="1" value="${value}" oninput="App.updateResultCell('${column}', this.value)" />`;
+  },
+  renderHundredBlock(draggable, removed=false){
+    const dots=Array.from({length:100},()=>`<div class="hundred-dot" style="${removed?'background:#64748b':''}"></div>`).join('');
+    return `<div class="hundred ${draggable?'draggable':''}" style="${removed?'border-color:#cbd5e1;background:#f1f5f9;':''}" ${draggable?'draggable="true" ondragstart="App.startDrag(\'hundred\')"':''}><div class="hundred-grid">${dots}</div>${removed?'<div style="position:absolute;left:0;top:50%;height:2px;width:100%;transform:rotate(-45deg);background:#64748b"></div>':''}</div>`;
+  },
+  renderTenRod(highlighted,draggable,animate=false,removed=false){
+    const dots=Array.from({length:10},()=>`<div class="rod-dot" style="${removed?'background:#64748b':''}"></div>`).join('');
+    return `<div class="rod ${highlighted?'highlight':''} ${draggable?'draggable':''} ${animate?'new':''}" style="${removed?'border-color:#cbd5e1;background:#f1f5f9;':''}" ${draggable?'draggable="true" ondragstart="App.startDrag(\'ten\')"':''}>${dots}${removed?'<div style="position:absolute;left:0;top:50%;height:2px;width:100%;transform:rotate(-45deg);background:#64748b"></div>':''}</div>`;
+  },
+  renderUnitCube(highlighted,removed=false){
+    return `<div class="cube ${highlighted?'new':''}" style="${removed?'border-color:#cbd5e1;background:#f1f5f9;':''}"><div class="cube-dot" style="${removed?'background:#64748b':''}"></div>${removed?'<div style="position:absolute;left:0;top:50%;height:2px;width:100%;transform:rotate(-45deg);background:#64748b"></div>':''}</div>`;
+  },
+  renderTensGroups(count,highlightLast,draggable,animateHighlight=false,removedCount=0){
+    const highlightedCount=Math.max(0,Math.min(highlightLast,count));
+    const allGroups=this.groupByFive(count), highlightedGroups=this.groupByFive(highlightedCount), removed=Math.max(0,Math.min(removedCount,count));
+    if(removed>0){
+      let offset=0;
+      const groups=allGroups.map((groupSize,groupIndex)=>{
+        const start=offset; offset+=groupSize;
+        const rods=Array.from({length:groupSize},(_,i)=>{ const absoluteIndex=start+i; return this.renderTenRod(false,draggable&&absoluteIndex>=removed,false,absoluteIndex<removed); }).join('');
+        return `<div class="group-box" style="border:1px solid #fde68a"><div class="flex-wrap">${rods}</div></div>`;
+      }).join('');
+      return `<div class="groups-col"><div class="groups-grid">${groups}</div></div>`;
+    }
+    const baseCount=Math.max(0,count-highlightedCount), visibleGroups=this.groupByFive(baseCount);
+    const highlightedHtml=highlightedGroups.length?`<div class="groups-grid">${highlightedGroups.map(groupSize=>`<div class="group-box" style="border:1px solid #f59e0b;background:#fff7ed"><div class="flex-wrap">${Array.from({length:groupSize},()=>this.renderTenRod(true,draggable,animateHighlight,false)).join('')}</div></div>`).join('')}</div>`:'';
+    const normalHtml=visibleGroups.length?`<div class="groups-grid">${visibleGroups.map(groupSize=>`<div class="group-box" style="border:1px solid #fde68a"><div class="flex-wrap">${Array.from({length:groupSize},()=>this.renderTenRod(false,draggable,false,false)).join('')}</div></div>`).join('')}</div>`:'';
+    return `<div class="groups-col">${highlightedHtml}${normalHtml}</div>`;
+  },
+  renderOnesGroups(count,highlightLast,animateHighlight=false,removedCount=0){
+    const highlightedCount=Math.max(0,Math.min(highlightLast,count));
+    const allGroups=this.groupByFive(count), highlightedGroups=this.groupByFive(highlightedCount), removed=Math.max(0,Math.min(removedCount,count));
+    if(removed>0){
+      let offset=0;
+      const groups=allGroups.map((groupSize,groupIndex)=>{
+        const start=offset; offset+=groupSize;
+        const cubes=Array.from({length:groupSize},(_,i)=>{ const absoluteIndex=start+i; return this.renderUnitCube(false,absoluteIndex<removed); }).join('');
+        return `<div class="group-box" style="border:1px solid #bae6fd"><div style="display:flex;gap:4px">${cubes}</div></div>`;
+      }).join('');
+      return `<div class="groups-col"><div class="groups-grid">${groups}</div></div>`;
+    }
+    const baseCount=Math.max(0,count-highlightedCount), visibleGroups=this.groupByFive(baseCount);
+    const highlightedHtml=highlightedGroups.length?`<div style="border:1px solid #e0f2fe;background:#f0f9ff;padding:6px;border-radius:12px"><div class="groups-grid">${highlightedGroups.map(groupSize=>`<div class="group-box" style="border:1px solid #bae6fd"><div style="display:flex;gap:4px">${Array.from({length:groupSize},()=>this.renderUnitCube(animateHighlight,false)).join('')}</div></div>`).join('')}</div></div>`:'';
+    const normalHtml=visibleGroups.length?`<div class="groups-grid">${visibleGroups.map(groupSize=>`<div class="group-box" style="border:1px solid #bae6fd"><div style="display:flex;gap:4px">${Array.from({length:groupSize},()=>this.renderUnitCube(false,false)).join('')}</div></div>`).join('')}</div>`:'';
+    return `<div class="groups-col">${highlightedHtml}${normalHtml}</div>`;
+  },
+  renderMaterialBoard(title,blocks,showTop,exchangeMarks,canDragHundred,canDragTen,removedHundreds=0,removedTens=0,removedOnes=0){
+    const hundreds=Array.from({length:Math.max(0,blocks.hundreds)},(_,i)=>this.renderHundredBlock(showTop&&canDragHundred&&removedHundreds===0&&i>=removedHundreds, i<removedHundreds)).join('');
+    const tensHtml=blocks.tens===0?'<span class="muted-empty">Aucune</span>':this.renderTensGroups(blocks.tens,showTop?exchangeMarks.newTensCount:0,showTop&&canDragTen&&removedTens===0,showTop?exchangeMarks.animateNewTens:false,removedTens);
+    const onesHtml=blocks.ones===0?'<span class="muted-empty">Aucune</span>':this.renderOnesGroups(blocks.ones,showTop?exchangeMarks.newOnesCount:0,showTop?exchangeMarks.animateNewOnes:false,removedOnes);
+    return `<div class="card"><div class="mb-2"><h2 class="material-title">${title}</h2></div>
+      ${this.digits===3?`<div style="margin-bottom:12px"><div class="section-label">Centaines</div><div class="board-area"><div class="flex-wrap">${hundreds||'<span class="muted-empty">Aucune</span>'}</div></div></div>`:''}
+      <div style="margin-bottom:12px"><div class="section-label">Dizaines isolées</div><div class="board-area" ondragover="if(${showTop&&canDragHundred&&removedTens===0}) event.preventDefault()" ondrop="if(${showTop&&canDragHundred&&removedTens===0}){event.preventDefault();App.exchangeHundredToTens()}">${tensHtml}</div></div>
+      <div><div class="section-label">Unités isolées</div><div class="board-area" ondragover="if(${showTop&&canDragTen&&removedOnes===0}) event.preventDefault()" ondrop="if(${showTop&&canDragTen&&removedOnes===0}){event.preventDefault();App.exchangeTenToOnes()}">${onesHtml}</div></div>
+    </div>`;
+  },
+  renderOperationLayout(){
+    const s=this.state, cols=`20px 20px repeat(${this.digits}, 50px)`, lineWidth=this.digits===2?"7.25rem":"11.35rem";
+    return `<div class="op-wrap"><div><div class="op-grid" style="grid-template-columns:${cols}"><div></div><div></div>${this.digits===3?this.renderDigitCell(s.top.hundreds,s.exchangeMarks.previousHundreds,s.exchangeMarks.crossedHundred):''}${this.renderDigitCell(s.top.tens,s.exchangeMarks.previousTens,s.exchangeMarks.crossedTen)}${this.renderDigitCell(s.top.ones)}<div></div><div class="minus">−</div>${this.digits===3?this.renderDigitCell(s.bottom.hundreds):''}${this.renderDigitCell(s.bottom.tens)}${this.renderDigitCell(s.bottom.ones)}</div><div class="line" style="width:${lineWidth}"></div><div class="op-grid" style="grid-template-columns:${cols}"><div></div><div class="ghost-minus">−</div>${this.digits===3?this.renderResultCell(s.result.hundreds,'hundreds'):''}${this.renderResultCell(s.result.tens,'tens')}${this.renderResultCell(s.result.ones,'ones')}</div></div></div>`;
+  },
+  render(){
+    const s=this.state, flags=this.getFlags(), removed=this.getRemovalData();
+    const canRemoveOnesAction=s.result.ones===""&&flags.canComputeOnes&&s.removalMarks.ones<s.bottom.ones;
+    const canRemoveTensAction=s.result.ones!==""&&s.result.tens===""&&flags.canComputeTens&&s.removalMarks.tens<s.bottom.tens;
+    const canRemoveHundredsAction=this.digits===3&&s.result.ones!==""&&s.result.tens!==""&&s.result.hundreds===""&&flags.canComputeHundreds&&s.removalMarks.hundreds<s.bottom.hundreds;
+    document.getElementById('app').innerHTML=`<div class="page"><div class="stack">
+      <div class="hero"><h1>Soustraction avec cassage</h1><div class="toolbar">
+        <button class="btn ${this.digits===2?'primary':'ghost'}" onclick="App.resetProblem(2)">2 chiffres</button>
+        <button class="btn ${this.digits===3&&!this.complexMode?'primary':'ghost'}" onclick="App.resetProblem(3)">3 chiffres</button>
+        <button class="btn ${this.complexMode?'primary':'ghost'}" onclick="App.loadComplexCase()">Cas complexes</button>
+      </div></div>
+      <div class="card">
+        <div class="title-row" style="margin-bottom:0"><h2>Saisir une opération</h2><button class="btn small" onclick="App.showManualInput=!App.showManualInput; App.render();">${this.showManualInput?'Masquer':'Afficher'}</button></div>
+        <div class="${this.showManualInput?'':'hidden'}"><div class="field-row">
+          <div><label>Nombre du haut</label><input id="manual-a" type="text" value="${s.manual.a}" oninput="App.updateManualField('a', this.value)" /></div>
+          <div><label>Nombre du bas</label><input id="manual-b" type="text" value="${s.manual.b}" oninput="App.updateManualField('b', this.value)" /></div>
+          <button class="btn sky" onclick="App.applyManualProblem()">Appliquer</button>
+        </div></div>
+      </div>
+      <div class="grid-main">
+        <div class="col">
+          <div class="card">
+            <div class="op-title-row">
+              <h2>Opération posée</h2>
+              <div class="op-toolbar">
+                ${this.digits===3?`<button class="btn dark compact" ${canRemoveHundredsAction?'':'disabled'} onclick="App.markRemoval('hundreds')">Retirer une centaine</button>`:''}
+                <button class="btn dark compact" ${canRemoveTensAction?'':'disabled'} onclick="App.markRemoval('tens')">Retirer une dizaine</button>
+                <button class="btn dark compact" ${canRemoveOnesAction?'':'disabled'} onclick="App.markRemoval('ones')">Retirer une unité</button>
+                <button class="icon-btn" title="Retour en arrière" ${this.history.length?'':'disabled'} onclick="App.undo()">↶</button>
+              </div>
+            </div>
+            ${this.renderOperationLayout()}
+          </div>
+          <div class="card">
+            <div class="title-row" style="margin-bottom:0"><h2>Pas à pas</h2><button class="btn small" onclick="App.showActions=!App.showActions; App.render();">${this.showActions?'Masquer':'Afficher'}</button></div>
+            <div class="${this.showActions?'':'hidden'}"><div class="toolbar" style="margin-top:12px">
+              ${this.digits===3?`<button class="btn violet" ${flags.canExchangeHundred?'':'disabled'} onclick="App.exchangeHundredToTens()">Casser 1 centaine</button>`:''}
+              <button class="btn amber" ${flags.canExchangeTen?'':'disabled'} onclick="App.exchangeTenToOnes()">Casser 1 dizaine</button>
+              ${this.digits===3?`<button class="btn dark" ${(flags.canComputeHundreds && s.result.hundreds==="")?'':'disabled'} onclick="App.computeColumn('hundreds')">Calculer centaines</button>`:''}
+              <button class="btn dark" ${(flags.canComputeTens && s.result.tens==="")?'':'disabled'} onclick="App.computeColumn('tens')">Calculer dizaines</button>
+              <button class="btn dark" ${(flags.canComputeOnes && s.result.ones==="")?'':'disabled'} onclick="App.computeColumn('ones')">Calculer unités</button>
+            </div><div class="action-help"><div style="font-weight:700;margin-bottom:6px;color:#0369a1">${this.getStepLabel()}</div>${this.getContextualHelp()}</div></div>
+          </div>
+        </div>
+        <div class="col">
+          ${this.renderMaterialBoard(`Matériel du nombre du haut : ${s.a}`,s.top,true,s.exchangeMarks,flags.canExchangeHundred,flags.canExchangeTen,removed.removedHundreds,removed.removedTens,removed.removedOnes)}
+          ${this.renderMaterialBoard(`Matériel du nombre du bas : ${s.b}`,s.bottom,false,this.makeExchangeMarks(),false,false,removed.removedHundreds,removed.removedTens,removed.removedOnes)}
+        </div>
+      </div>
+    </div></div>`;
+    const aInput=document.getElementById('manual-a'), bInput=document.getElementById('manual-b');
+    if(aInput) aInput.value=this.state.manual.a;
+    if(bInput) bInput.value=this.state.manual.b;
+
+    // Évite que l'animation se rejoue lors d'un simple re-rendu (ex. Masquer / Afficher).
+    if(this.state.exchangeMarks.animateNewOnes || this.state.exchangeMarks.animateNewTens){
+      this.state = {
+        ...this.state,
+        exchangeMarks: {
+          ...this.state.exchangeMarks,
+          animateNewOnes: false,
+          animateNewTens: false
+        }
+      };
+    }
+  }
+};
+App.init();
+</script>
+</body>
+</html>
